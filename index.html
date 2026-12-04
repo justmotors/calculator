@@ -579,7 +579,7 @@
 
         <div class="form-grid">
           <div class="field">
-            <label for="bidInput">Вартість авто</label>
+            <label for="bidInput">Ставка на аукціоні ($)</label>
             <input id="bidInput" type="number" min="0" step="25" value="3625" />
           </div>
 
@@ -591,7 +591,12 @@
             </select>
           </div>
 
-          <div class="field full">
+          <div class="field">
+            <label for="stateSelect">Штат</label>
+            <select id="stateSelect"></select>
+          </div>
+
+          <div class="field">
             <label for="locationSelect">Локація</label>
             <select id="locationSelect"></select>
           </div>
@@ -783,6 +788,7 @@
       brandSelect: document.getElementById("brandSelect"),
       auctionSelect: document.getElementById("auctionSelect"),
       yearInput: document.getElementById("yearInput"),
+      stateSelect: document.getElementById("stateSelect"),
       locationSelect: document.getElementById("locationSelect"),
       bidInput: document.getElementById("bidInput"),
       engineTypeSelect: document.getElementById("engineTypeSelect"),
@@ -830,18 +836,65 @@
       return String(str || "").replace(/\s+/g, " ").trim().toUpperCase();
     }
 
-    function populateLocations(auction, preferredLoc) {
+    function parseLocationParts(rawLoc) {
+      const clean = String(rawLoc || "").replace(/\s+/g, " ").trim();
+      const match = clean.match(/^([A-Z]{2})\s*[-]?\s*(.+)$/i);
+      if (match) {
+        return {
+          state: match[1].toUpperCase(),
+          city: match[2].trim()
+        };
+      }
+      return { state: "OTHER", city: clean };
+    }
+
+    function populateStates(auction, preferredLoc, preferredState) {
       const list = DELIVERY_DATA[auction] || [];
-      els.locationSelect.innerHTML = "";
+      const statesSet = new Set();
       list.forEach((item) => {
-        const opt = document.createElement("option");
-        opt.value = item.location;
-        opt.textContent = item.location.replace(/\s+/g, " ").trim();
-        els.locationSelect.appendChild(opt);
+        statesSet.add(parseLocationParts(item.location).state);
       });
+      const states = Array.from(statesSet).sort();
+
+      els.stateSelect.innerHTML = "";
+      states.forEach((st) => {
+        const opt = document.createElement("option");
+        opt.value = st;
+        opt.textContent = st;
+        els.stateSelect.appendChild(opt);
+      });
+
+      let targetState = preferredState;
       if (preferredLoc) {
         const normPref = normalizeLoc(preferredLoc);
         const found = list.find((i) => normalizeLoc(i.location) === normPref);
+        if (found) {
+          targetState = parseLocationParts(found.location).state;
+        }
+      }
+
+      if (targetState && states.includes(targetState)) {
+        els.stateSelect.value = targetState;
+      }
+
+      populateLocations(auction, els.stateSelect.value, preferredLoc);
+    }
+
+    function populateLocations(auction, stateCode, preferredLoc) {
+      const list = DELIVERY_DATA[auction] || [];
+      const filtered = list.filter((item) => parseLocationParts(item.location).state === stateCode);
+
+      els.locationSelect.innerHTML = "";
+      filtered.forEach((item) => {
+        const opt = document.createElement("option");
+        opt.value = item.location;
+        opt.textContent = parseLocationParts(item.location).city;
+        els.locationSelect.appendChild(opt);
+      });
+
+      if (preferredLoc) {
+        const normPref = normalizeLoc(preferredLoc);
+        const found = filtered.find((i) => normalizeLoc(i.location) === normPref);
         if (found) {
           els.locationSelect.value = found.location;
         }
@@ -911,11 +964,7 @@
       const auction = els.auctionSelect.value;
       const locName = els.locationSelect.value;
       const list = DELIVERY_DATA[auction] || [];
-      const locObj =
-        list.find((i) => i.location === locName) ||
-        list.find((i) => normalizeLoc(i.location) === normalizeLoc(locName)) ||
-        list[0] ||
-        { land: 420, freight: 650 };
+      const locObj = list.find((i) => normalizeLoc(i.location) === normalizeLoc(locName)) || list[0] || { location: "VA - CULPEPER", land: 420, freight: 650 };
 
       const bid = Math.max(0, Number(els.bidInput.value) || 0);
       const year = Math.max(1990, Math.min(2027, Number(els.yearInput.value) || 2020));
@@ -1067,6 +1116,56 @@
       // Блокуємо поле об'єму двигуна, якщо обрано Електро
       const isEv = s.engineType === "EV";
       els.displacementInput.disabled = isEv;
+    }
+
+    const STORAGE_KEY = "just_motors_calc_state_v1";
+
+    function saveStateToStorage() {
+      try {
+        const data = {
+          brand: els.brandSelect.value,
+          auction: els.auctionSelect.value,
+          state: els.stateSelect.value,
+          location: els.locationSelect.value,
+          year: els.yearInput.value,
+          bid: els.bidInput.value,
+          engineType: els.engineTypeSelect.value,
+          displacement: els.displacementInput.value,
+          body: els.bodySelect.value,
+          commission: els.commissionInput.value,
+          uaDelivery: els.uaDeliverySelect.value,
+          insurancePct: els.insurancePctInput.value,
+          docs: els.docsInput.value
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          populateStates("IAAI", "VA - CULPEPER", "VA");
+          return;
+        }
+        const saved = JSON.parse(raw);
+        const auction = saved.auction || "IAAI";
+        els.auctionSelect.value = auction;
+        populateStates(auction, saved.location || "VA - CULPEPER", saved.state || "VA");
+
+        if (saved.brand !== undefined) els.brandSelect.value = saved.brand;
+        if (saved.year !== undefined) els.yearInput.value = saved.year;
+        if (saved.bid !== undefined) els.bidInput.value = saved.bid;
+        if (saved.engineType !== undefined) els.engineTypeSelect.value = saved.engineType;
+        if (saved.displacement !== undefined) els.displacementInput.value = saved.displacement;
+        if (saved.body !== undefined) els.bodySelect.value = saved.body;
+        if (saved.commission !== undefined) els.commissionInput.value = saved.commission;
+        if (saved.uaDelivery !== undefined) els.uaDeliverySelect.value = saved.uaDelivery;
+        if (saved.insurancePct !== undefined) els.insurancePctInput.value = saved.insurancePct;
+        if (saved.docs !== undefined) els.docsInput.value = saved.docs;
+      } catch (e) {
+        populateStates("IAAI", "VA - CULPEPER", "VA");
+      }
     }
 
     const BRAND_SVG_MAP = {
@@ -1476,7 +1575,14 @@
     }
 
     els.auctionSelect.addEventListener("change", () => {
-      populateLocations(els.auctionSelect.value);
+      populateStates(els.auctionSelect.value);
+      saveStateToStorage();
+      render();
+    });
+
+    els.stateSelect.addEventListener("change", () => {
+      populateLocations(els.auctionSelect.value, els.stateSelect.value);
+      saveStateToStorage();
       render();
     });
 
@@ -1493,14 +1599,22 @@
       els.insurancePctInput,
       els.docsInput
     ].forEach((el) => {
-      el.addEventListener("input", render);
-      el.addEventListener("change", render);
+      if (!el) return;
+      const handleUpdate = () => {
+        saveStateToStorage();
+        render();
+      };
+      el.addEventListener("input", handleUpdate);
+      el.addEventListener("change", handleUpdate);
     });
 
     els.resetBtn.addEventListener("click", () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
       els.brandSelect.value = "";
       els.auctionSelect.value = "IAAI";
-      populateLocations("IAAI", "VA - CULPEPER");
+      populateStates("IAAI", "VA - CULPEPER", "VA");
       els.yearInput.value = 2020;
       els.bidInput.value = 3625;
       els.engineTypeSelect.value = "ICE";
@@ -1517,8 +1631,8 @@
     els.copyImageBtn.addEventListener("click", copySummaryAsImage);
     els.copyTextBtn.addEventListener("click", copySummaryAsText);
 
-    populateLocations("IAAI", "VA - CULPEPER");
+    loadStateFromStorage();
     render();
   </script>
 </body>
-</html> 
+</html>

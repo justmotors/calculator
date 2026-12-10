@@ -875,6 +875,8 @@
 
       if (targetState && states.includes(targetState)) {
         els.stateSelect.value = targetState;
+      } else if (states.length > 0) {
+        els.stateSelect.value = states[0];
       }
 
       populateLocations(auction, els.stateSelect.value, preferredLoc);
@@ -886,102 +888,185 @@
 
       els.locationSelect.innerHTML = "";
       filtered.forEach((item) => {
+        const parts = parseLocationParts(item.location);
         const opt = document.createElement("option");
         opt.value = item.location;
-        opt.textContent = parseLocationParts(item.location).city;
+        opt.textContent = parts.city;
         els.locationSelect.appendChild(opt);
       });
 
       if (preferredLoc) {
         const normPref = normalizeLoc(preferredLoc);
-        const found = filtered.find((i) => normalizeLoc(i.location) === normPref);
-        if (found) {
-          els.locationSelect.value = found.location;
+        const match = filtered.find((i) => normalizeLoc(i.location) === normPref);
+        if (match) {
+          els.locationSelect.value = match.location;
         }
+      }
+
+      if (!els.locationSelect.value && filtered.length > 0) {
+        els.locationSelect.value = filtered[0].location;
       }
     }
 
     function calcAuctionFee(bid, auction) {
       const b = Math.max(0, Number(bid) || 0);
-      if (b === 0) return 0;
+      if (auction === "COPART") {
+        let buyerFee = 0;
+        if (b < 50) buyerFee = 1;
+        else if (b < 100) buyerFee = 1;
+        else if (b < 200) buyerFee = 25;
+        else if (b < 300) buyerFee = 60;
+        else if (b < 350) buyerFee = 85;
+        else if (b < 400) buyerFee = 100;
+        else if (b < 450) buyerFee = 125;
+        else if (b < 500) buyerFee = 135;
+        else if (b < 550) buyerFee = 145;
+        else if (b < 600) buyerFee = 155;
+        else if (b < 700) buyerFee = 170;
+        else if (b < 800) buyerFee = 195;
+        else if (b < 900) buyerFee = 215;
+        else if (b < 1000) buyerFee = 230;
+        else if (b < 1200) buyerFee = 250;
+        else if (b < 1300) buyerFee = 270;
+        else if (b < 1400) buyerFee = 285;
+        else if (b < 1500) buyerFee = 300;
+        else if (b < 1600) buyerFee = 315;
+        else if (b < 1700) buyerFee = 330;
+        else if (b < 1800) buyerFee = 350;
+        else if (b < 2000) buyerFee = 370;
+        else if (b < 2400) buyerFee = 390;
+        else if (b < 2500) buyerFee = 425;
+        else if (b < 3000) buyerFee = 460;
+        else if (b < 3500) buyerFee = 505;
+        else if (b < 4000) buyerFee = 555;
+        else if (b < 4500) buyerFee = 600;
+        else if (b < 5000) buyerFee = 625;
+        else if (b < 5500) buyerFee = 650;
+        else if (b < 6000) buyerFee = 675;
+        else if (b < 6500) buyerFee = 700;
+        else if (b < 7000) buyerFee = 720;
+        else if (b < 7500) buyerFee = 755;
+        else if (b < 8000) buyerFee = 775;
+        else if (b < 8500) buyerFee = 800;
+        else if (b < 9000) buyerFee = 820;
+        else if (b < 10000) buyerFee = 820;
+        else if (b < 10500) buyerFee = 850;
+        else if (b < 11000) buyerFee = 850;
+        else if (b < 11500) buyerFee = 850;
+        else if (b < 12000) buyerFee = 860;
+        else if (b < 12500) buyerFee = 875;
+        else if (b < 15000) buyerFee = 890;
+        else buyerFee = Math.round(b * 0.06);
 
-      // Використовуємо єдину формулу комісії COPART для обох аукціонів (COPART та IAAI)
-      let baseFee = 0;
-      if (b < 100) baseFee = 1;
-      else if (b < 200) baseFee = 25;
-      else if (b < 300) baseFee = 60;
-      else if (b < 350) baseFee = 85;
-      else if (b < 400) baseFee = 100;
-      else if (b < 450) baseFee = 125;
-      else if (b < 550) baseFee = 145;
-      else if (b < 600) baseFee = 155;
-      else if (b < 700) baseFee = 170;
-      else if (b < 800) baseFee = 195;
-      else if (b < 900) baseFee = 215;
-      else if (b < 1000) baseFee = 230;
-      else if (b < 1200) baseFee = 250;
-      else if (b < 1300) baseFee = 270;
-      else if (b < 1400) baseFee = 285;
-      else if (b < 1500) baseFee = 300;
-      else if (b < 1600) baseFee = 315;
-      else if (b < 1700) baseFee = 330;
-      else if (b < 1800) baseFee = 350;
-      else if (b < 2000) baseFee = 370;
-      else if (b < 2400) baseFee = 390;
-      else if (b < 2500) baseFee = 425;
-      else if (b < 3000) baseFee = 460;
-      else if (b < 3500) baseFee = 505;
-      else if (b < 4000) baseFee = 555;
-      else if (b < 4500) baseFee = 600;
-      else if (b < 5000) baseFee = 625;
-      else if (b < 6000) baseFee = 675;
-      else if (b < 6500) baseFee = 700;
-      else if (b < 7000) baseFee = 720;
-      else if (b < 8000) baseFee = 775;
-      else if (b < 10000) baseFee = 820;
-      else if (b < 11500) baseFee = 850;
-      else if (b < 12000) baseFee = 860;
-      else if (b < 12500) baseFee = 875;
-      else if (b < 15000) baseFee = 890;
-      else baseFee = b * 0.06;
+        let virtualFee = 0;
+        if (b < 100) virtualFee = 0;
+        else if (b < 500) virtualFee = 50;
+        else if (b < 1000) virtualFee = 65;
+        else if (b < 1500) virtualFee = 85;
+        else if (b < 2000) virtualFee = 95;
+        else if (b < 4000) virtualFee = 110;
+        else if (b < 6000) virtualFee = 125;
+        else if (b < 8000) virtualFee = 145;
+        else virtualFee = 160;
 
-      let internetFee = 0;
-      if (b < 100) internetFee = 0;
-      else if (b < 500) internetFee = 49;
-      else if (b < 1000) internetFee = 65;
-      else if (b < 1500) internetFee = 85;
-      else if (b < 2000) internetFee = 95;
-      else if (b < 4000) internetFee = 110;
-      else if (b < 6000) internetFee = 125;
-      else if (b < 8000) internetFee = 145;
-      else internetFee = 160;
+        const gateFee = 95;
+        const envFee = 15;
+        const titleFee = 20;
+        return Math.round(buyerFee + virtualFee + gateFee + envFee + titleFee);
+      } else {
+        let buyerFee = 0;
+        if (b < 100) buyerFee = 1;
+        else if (b < 200) buyerFee = 25;
+        else if (b < 300) buyerFee = 60;
+        else if (b < 350) buyerFee = 85;
+        else if (b < 400) buyerFee = 100;
+        else if (b < 450) buyerFee = 125;
+        else if (b < 500) buyerFee = 135;
+        else if (b < 550) buyerFee = 145;
+        else if (b < 600) buyerFee = 155;
+        else if (b < 700) buyerFee = 170;
+        else if (b < 800) buyerFee = 195;
+        else if (b < 900) buyerFee = 215;
+        else if (b < 1000) buyerFee = 230;
+        else if (b < 1200) buyerFee = 250;
+        else if (b < 1300) buyerFee = 270;
+        else if (b < 1400) buyerFee = 285;
+        else if (b < 1500) buyerFee = 300;
+        else if (b < 1600) buyerFee = 315;
+        else if (b < 1700) buyerFee = 330;
+        else if (b < 1800) buyerFee = 350;
+        else if (b < 2000) buyerFee = 370;
+        else if (b < 2400) buyerFee = 390;
+        else if (b < 2500) buyerFee = 425;
+        else if (b < 3000) buyerFee = 460;
+        else if (b < 3500) buyerFee = 505;
+        else if (b < 4000) buyerFee = 555;
+        else if (b < 4500) buyerFee = 600;
+        else if (b < 5000) buyerFee = 625;
+        else if (b < 5500) buyerFee = 650;
+        else if (b < 6000) buyerFee = 675;
+        else if (b < 6500) buyerFee = 700;
+        else if (b < 7000) buyerFee = 720;
+        else if (b < 7500) buyerFee = 755;
+        else if (b < 8000) buyerFee = 775;
+        else if (b < 10000) buyerFee = 820;
+        else if (b < 12000) buyerFee = 860;
+        else if (b < 15000) buyerFee = 890;
+        else buyerFee = Math.round(b * 0.06);
 
-      // 95 + 15 + 100 = 210
-      return Math.round(baseFee + internetFee + 95 + 15 + 100);
+        let internetFee = 0;
+        if (b < 100) internetFee = 0;
+        else if (b < 500) internetFee = 50;
+        else if (b < 1000) internetFee = 65;
+        else if (b < 1500) internetFee = 85;
+        else if (b < 2000) internetFee = 95;
+        else if (b < 4000) internetFee = 110;
+        else if (b < 6000) internetFee = 125;
+        else if (b < 8000) internetFee = 145;
+        else internetFee = 160;
+
+        const serviceFee = 95;
+        const envFee = 15;
+        const titleFee = 20;
+        return Math.round(buyerFee + internetFee + serviceFee + envFee + titleFee);
+      }
     }
 
     function getState() {
+      const brand = els.brandSelect.value;
       const auction = els.auctionSelect.value;
-      const locName = els.locationSelect.value;
-      const list = DELIVERY_DATA[auction] || [];
-      const locObj = list.find((i) => normalizeLoc(i.location) === normalizeLoc(locName)) || list[0] || { location: "VA - CULPEPER", land: 420, freight: 650 };
-
-      const bid = Math.max(0, Number(els.bidInput.value) || 0);
+      const locName = els.locationSelect.value || "";
       const year = Math.max(1990, Math.min(2027, Number(els.yearInput.value) || 2020));
+      const bid = Math.max(0, Number(els.bidInput.value) || 0);
       const engineType = els.engineTypeSelect.value;
       const disp = Math.max(0, Number(els.displacementInput.value) || 0);
       const body = els.bodySelect.value;
-      const brand = els.brandSelect.value;
       const commission = Math.max(0, Number(els.commissionInput.value) || 0);
       const uaDelivery = Math.max(0, Number(els.uaDeliverySelect.value) || 0);
-      const uaDeliveryLabel = "Доставка " + (els.uaDeliverySelect.options[els.uaDeliverySelect.selectedIndex]?.text || "Львів-Харків");
+      const uaDeliveryOpt = els.uaDeliverySelect.options[els.uaDeliverySelect.selectedIndex];
+      const uaDeliveryText = uaDeliveryOpt ? uaDeliveryOpt.text : "Львів-Харків";
+      const uaDeliveryLabel = `Доставка ${uaDeliveryText}`;
       const insPct = Math.max(0, Number(els.insurancePctInput.value) || 0);
       const docs = Math.max(0, Number(els.docsInput.value) || 0);
 
-      const landBase = locObj.land;
-      const freightBase = locObj.freight;
-      const landExtra = body === "BIG SUV" ? 100 : ((body === "Van" || body === "Pickup") ? 150 : 0);
-      const freightExtra = (body === "SUV" || body === "BIG SUV") ? 50 : (body === "Van" ? 300 : 0);
+      const list = DELIVERY_DATA[auction] || [];
+      const found = list.find((item) => item.location === locName) || list[0] || { land: 0, freight: 0 };
+      const landBase = Number(found.land) || 0;
+      const freightBase = Number(found.freight) || 0;
+
+      let landExtra = 0;
+      let freightExtra = 0;
+      if (body === "SUV") {
+        landExtra = 50;
+        freightExtra = 100;
+      } else if (body === "BIG SUV") {
+        landExtra = 100;
+        freightExtra = 150;
+      } else if (body === "Van" || body === "Pickup") {
+        landExtra = 150;
+        freightExtra = 300;
+      }
+
       const landCalc = body === "Sprinter" ? (landBase + 100) * 2 : (landBase + 100 + landExtra);
       const freightCalc = body === "Pickup"
         ? (freightBase + 100) * 2
@@ -994,7 +1079,7 @@
       const insAmount = Math.round((bid + auctionFee) * (insPct / 100));
       const insDoc = insAmount + docs;
       const wireLog = Math.round((landCalc + freightCalc + insDoc) * 0.03);
-      const payLog = Number(landCalc || 0) + Number(freightCalc || 0) + Number(insDoc || 0) + Number(wireLog || 0);
+      const payLog = landCalc + freightCalc + insDoc + wireLog;
 
       const customsBase = bid + auctionFee + (body === "Sprinter" ? 2000 : 1600);
       const age = Math.max(1, 2026 - year);
@@ -1022,8 +1107,6 @@
         eu = 1000;
       } else if (body === "SUV" || body === "BIG SUV" || body === "Van" || body === "Pickup") {
         eu = 650;
-      } else {
-        eu = 575;
       }
       const broker = 150;
       const expeditor = 350;
@@ -1034,15 +1117,16 @@
       let pension = 0;
       if (engineType === "EV") {
         pension = 0;
-      } else if (pensionBase < 11000) {
+      } else if (pensionBase < 12000) {
         pension = Math.round(pensionBase * 0.03);
-      } else if (pensionBase <= 20000) {
+      } else if (pensionBase <= 21000) {
         pension = Math.round(pensionBase * 0.04);
       } else {
         pension = Math.round(pensionBase * 0.05);
       }
 
-      const grandTotal = payUs + payLog + customsTotal + euPortTotal + uaDelivery + commission + cert + pension;
+      const grandTotal =
+        payUs + payLog + customsTotal + euPortTotal + uaDelivery + commission + cert + pension;
 
       return {
         brand,
@@ -1088,12 +1172,12 @@
       els.outWireUs.textContent = fmtUsd(s.wireUs);
       els.outPayUs.textContent = fmtUsd(s.payUs);
 
+      const logTotal = (Number(s.landCalc) || 0) + (Number(s.freightCalc) || 0) + (Number(s.insDoc) || 0) + (Number(s.wireLog) || 0);
       els.outLandCalc.textContent = fmtUsd(s.landCalc);
       els.outFreightCalc.textContent = fmtUsd(s.freightCalc);
       els.outWireLog.textContent = fmtUsd(s.wireLog);
       els.outInsDoc.textContent = fmtUsd(s.insDoc);
-      els.outPayLog.textContent = fmtUsd(s.landCalc + s.freightCalc + s.insDoc + s.wireLog);
-
+      els.outPayLog.textContent = fmtUsd(logTotal);
       els.outCustomsTotal.textContent = s.isSprinterNonEv ? "loading...." : fmtUsd(s.customsTotal);
       els.dbgDuty.textContent = s.isSprinterNonEv ? "loading...." : fmtUsd(s.duty);
       els.dbgExcise.textContent = s.isSprinterNonEv ? "loading...." : fmtUsd(s.excise);
@@ -1118,7 +1202,7 @@
       els.displacementInput.disabled = isEv;
     }
 
-    const STORAGE_KEY = "just_motors_calc_state_v1";
+    const STORAGE_KEY = "just_motors_calc_state_v2";
 
     function saveStateToStorage() {
       try {
@@ -1416,8 +1500,7 @@
       ]);
 
       // 2. Права верхня: Логістика до Литви
-      const logToLithuaniaTotal = Number(s.landCalc || 0) + Number(s.freightCalc || 0) + Number(s.insDoc || 0) + Number(s.wireLog || 0);
-      drawCardBlock(rightX, topY, colW, row1H, "Логістика до Литви", fmtUsd(logToLithuaniaTotal), [
+      drawCardBlock(rightX, topY, colW, row1H, "Логістика до Литви", fmtUsd(s.payLog), [
         ["Транспортування по США", fmtUsd(s.landCalc)],
         ["Морське перевезення до Литви", fmtUsd(s.freightCalc)],
         ["Страхування та документи", fmtUsd(s.insDoc)],
